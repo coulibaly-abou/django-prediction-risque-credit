@@ -78,6 +78,10 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+# Les poolers en mode transaction (PgBouncer, ex. adresse « -pooler » de Neon)
+# ne supportent pas les curseurs côté serveur utilisés par QuerySet.iterator().
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

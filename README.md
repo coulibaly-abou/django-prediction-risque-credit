@@ -99,7 +99,9 @@ avec l'en-tête `Retry-After`) et `503` (modèle non entraîné).
 ## Mise en ligne (Render, gratuit)
 
 1. **Base de données (recommandé) :** créez une base PostgreSQL gratuite sur [Neon](https://neon.tech) (connexion avec GitHub),
-   puis copiez sa *connection string* (`postgresql://…?sslmode=require`).
+   puis ouvrez **Connect**, laissez **Connection pooling** activé (adresse en `-pooler`) et cliquez sur **Copy snippet**
+   pour obtenir la *connection string* (`postgresql://…?sslmode=require&channel_binding=require`).
+   Ne la commitez jamais : elle contient le mot de passe.
 2. Cliquez sur le bouton **Deploy to Render** en haut de cette page, puis connectez-vous avec GitHub.
 3. Renseignez `DATABASE_URL` avec l'adresse Neon. Facultatif : `DJANGO_SUPERUSER_USERNAME` et `DJANGO_SUPERUSER_PASSWORD`
    pour créer le compte `/admin`.
@@ -107,6 +109,17 @@ avec l'en-tête `Retry-After`) et `503` (modèle non entraîné).
    publie le site à une adresse du type `https://crediscore-xxxx.onrender.com`. Les tables sont créées automatiquement au démarrage.
 
 Ensuite, chaque `git push` sur `main` redéploie automatiquement le site.
+
+**Vérifier :** faites une prédiction sur le site, connectez-vous à `/admin/`, puis ouvrez l'onglet **Tables** de Neon :
+la prédiction doit y apparaître.
+
+**Tester Neon en local (PowerShell) :**
+
+```powershell
+$env:DATABASE_URL = "postgresql://…"   # chaîne copiée depuis Neon
+python manage.py migrate
+python manage.py runserver
+```
 
 > Offre gratuite : le site se met en veille après 15 minutes sans visite (premier chargement d'environ 1 minute).
 > Avec `DATABASE_URL`, l'historique est **conservé** dans PostgreSQL. Sans cette variable, SQLite est utilisé
