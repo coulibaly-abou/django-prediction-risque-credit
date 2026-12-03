@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from credit.forms import CreditApplicationForm
 from credit.ml.predictor import ModelNotTrainedError, load_metrics
 from credit.models import Prediction
+from credit.ratelimit import rate_limit
 from credit.services import (
     create_prediction,
     dataset_overview,
@@ -24,9 +25,21 @@ logger = logging.getLogger(__name__)
 
 HISTORY_PAGE_SIZE = 20
 MAX_IMPORTANCES_SHOWN = 10
+TOO_MANY_REQUESTS = 429
+
+
+def _web_limited(request: HttpRequest, retry_after: int) -> HttpResponse:
+    context = {"retry_after": retry_after}
+    return render(request, "credit/429.html", context, status=TOO_MANY_REQUESTS)
+
+
+def _api_limited(request: HttpRequest, retry_after: int) -> JsonResponse:
+    message = f"Trop de requêtes. Réessayez dans {retry_after} secondes."
+    return _api_response(None, message, TOO_MANY_REQUESTS)
 
 
 @require_http_methods(["GET", "POST"])
+@rate_limit("web_predict", _web_limited)
 def home(request: HttpRequest) -> HttpResponse:
     form = CreditApplicationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -78,6 +91,7 @@ def _api_response(data: dict | None, error: str | None, status: int) -> JsonResp
 
 @csrf_exempt  # API sans session ni cookie : la protection CSRF ne s'applique pas.
 @require_POST
+@rate_limit("api_predict", _api_limited)
 def api_predict(request: HttpRequest) -> JsonResponse:
     try:
         body = json.loads(request.body)

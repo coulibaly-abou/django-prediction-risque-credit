@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from django.core.cache import cache
 
 from credit.features import (
     CATEGORICAL_FEATURES,
@@ -32,6 +33,14 @@ def make_dataset(n_rows: int = N_ROWS, seed: int = 0) -> pd.DataFrame:
     frame[TARGET_COLUMN] = np.where(risk, 0, 1)
     frame.loc[frame.sample(frac=0.1, random_state=seed).index, TARGET_COLUMN] ^= 1
     return frame
+
+
+@pytest.fixture(autouse=True)
+def clear_rate_limit_cache():
+    """Chaque test démarre avec des compteurs de requêtes à zéro."""
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture

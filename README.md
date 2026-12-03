@@ -1,5 +1,8 @@
 # CrédiScore : prédiction du risque de crédit avec Django
 
+[![Tests](https://github.com/coulibaly-abou/django-prediction-risque-credit/actions/workflows/tests.yml/badge.svg)](https://github.com/coulibaly-abou/django-prediction-risque-credit/actions/workflows/tests.yml)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/coulibaly-abou/django-prediction-risque-credit)
+
 Application web complète de **data science** : elle télécharge un jeu de données public sur le web,
 entraîne et compare plusieurs modèles de machine learning, puis permet de prédire la
 **probabilité de défaut de paiement** d'un demandeur de crédit, depuis une interface web ou une API JSON.
@@ -50,7 +53,7 @@ git clone https://github.com/coulibaly-abou/django-prediction-risque-credit.git
 cd django-prediction-risque-credit
 python -m venv .venv
 # Windows : .venv\Scripts\Activate.ps1    |    macOS/Linux : source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 python manage.py migrate          # crée la base SQLite
 python manage.py train_model      # télécharge les données puis entraîne le modèle
@@ -82,7 +85,37 @@ Réponse (format commun `success` / `data` / `error`) :
  "decision": "Crédit accordé", "model": "Forêt aléatoire"}, "error": null}
 ```
 
-Codes d'erreur : `400` (JSON invalide), `422` (données invalides, détail par champ), `503` (modèle non entraîné).
+Codes d'erreur : `400` (JSON invalide), `422` (données invalides, détail par champ), `429` (trop de requêtes,
+avec l'en-tête `Retry-After`) et `503` (modèle non entraîné).
+
+## Sécurité
+
+- **Limite de requêtes par adresse IP :** 20 prédictions par minute sur le formulaire et 30 par minute sur l'API
+  (réglables avec `RATE_LIMIT_WEB_PER_MINUTE` et `RATE_LIMIT_API_PER_MINUTE`). Au-delà, l'application répond `429`.
+- **En-têtes :** Content-Security-Policy (ressources du site uniquement), `X-Frame-Options: DENY`, HSTS, cookies sécurisés et redirection HTTPS en production.
+- **Clé secrète :** jamais écrite dans le code. Elle est générée par l'hébergeur (`DJANGO_SECRET_KEY`).
+- Validation de toutes les entrées (formulaire et API) et de toutes les données téléchargées.
+
+## Mise en ligne (Render, gratuit)
+
+1. Cliquez sur le bouton **Deploy to Render** en haut de cette page, puis connectez-vous avec GitHub.
+2. Facultatif : renseignez `DJANGO_SUPERUSER_USERNAME` et `DJANGO_SUPERUSER_PASSWORD` pour créer le compte `/admin`.
+3. Cliquez sur **Apply**. Render construit l'image Docker, ce qui télécharge les données et entraîne le modèle (environ 5 minutes), puis
+   publie le site à une adresse du type `https://crediscore-xxxx.onrender.com`.
+
+Ensuite, chaque `git push` sur `main` redéploie automatiquement le site.
+
+> Offre gratuite : le site se met en veille après 15 minutes sans visite (premier chargement d'environ 1 minute),
+> et l'historique SQLite est remis à zéro à chaque redéploiement ou redémarrage.
+> Pour un historique permanent, il faut brancher une base PostgreSQL.
+
+### Avec Docker, sur n'importe quel hébergeur
+
+```bash
+docker build -t crediscore .
+docker run -p 8000:8000 -e DJANGO_SECRET_KEY="une-longue-cle-aleatoire" \
+  -e DJANGO_ALLOWED_HOSTS=localhost -e DJANGO_SSL_REDIRECT=0 crediscore
+```
 
 ## Tests
 
@@ -90,8 +123,9 @@ Codes d'erreur : `400` (JSON invalide), `422` (données invalides, détail par c
 pytest --cov=credit
 ```
 
-44 tests (données, entraînement, prédiction, pages web, API, admin, commandes) avec une couverture de 99 %.
-Les tests utilisent un jeu de données synthétique et n'ont pas besoin d'Internet.
+53 tests (données, entraînement, prédiction, pages web, API, limite de requêtes, en-têtes de sécurité, admin, commandes)
+avec une couverture de 99 %. Les tests utilisent un jeu de données synthétique et n'ont pas besoin d'Internet.
+GitHub Actions les relance à chaque `push`, et vérifie aussi que l'image Docker se construit.
 
 ## Structure
 
@@ -103,16 +137,27 @@ credit/
 ├── ml/training.py      comparaison des modèles, évaluation, sauvegarde
 ├── ml/predictor.py     chargement du modèle et prédiction
 ├── services.py         logique partagée web / API
+├── ratelimit.py        limite de requêtes par adresse IP
 ├── views.py, urls.py   pages et API
 ├── models.py, admin.py historique des prédictions
 ├── management/commands fetch_data, train_model
 ├── templates/, static/ interface
 └── tests/              suite pytest
+Dockerfile, scripts/start.sh   image de production (gunicorn + WhiteNoise)
+render.yaml                    déploiement Render
+.github/workflows/tests.yml    intégration continue
 ```
 
-## Production
+## Variables d'environnement (production)
 
-Variables d'environnement : `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` (obligatoire dans ce cas) et `DJANGO_ALLOWED_HOSTS`.
+| Variable | Rôle |
+|---|---|
+| `DJANGO_DEBUG` | `0` en production |
+| `DJANGO_SECRET_KEY` | obligatoire quand `DJANGO_DEBUG=0` |
+| `DJANGO_ALLOWED_HOSTS` | noms de domaine autorisés (le domaine Render est ajouté automatiquement) |
+| `RATE_LIMIT_WEB_PER_MINUTE` / `RATE_LIMIT_API_PER_MINUTE` | limites de requêtes |
+| `RATE_LIMIT_TRUSTED_PROXIES` | nombre de proxys devant l'application (`1` sur Render) |
+| `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` | création automatique du compte admin |
 
 > Projet pédagogique : ce modèle, entraîné sur des données historiques allemandes des années 1970-1990,
 > ne doit pas servir à de vraies décisions de crédit.

@@ -1,0 +1,10 @@
+{% extends "credit/base.html" %}
+{% block title %}Trop de demandes{% endblock %}
+{% block content %}
+<section class="card result result-modere">
+  <h1>Trop de demandes</h1>
+  <p>Vous avez fait beaucoup de prédictions en peu de temps. Merci de patienter
+     <strong>{{ retry_after }} seconde{{ retry_after|pluralize }}</strong> avant de réessayer.</p>
+  <p><a class="btn btn-secondary" href="{% url 'credit:home' %}">Retour au formulaire</a></p>
+</section>
+{% endblock %}

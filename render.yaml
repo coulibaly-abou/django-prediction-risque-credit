@@ -1,0 +1,21 @@
+# Déploiement sur Render (https://render.com) en « Blueprint ».
+services:
+  - type: web
+    name: crediscore
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/model/
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: RATE_LIMIT_TRUSTED_PROXIES
+        value: "1"
+      # Facultatif : renseignés dans le tableau de bord Render pour créer le compte /admin.
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
