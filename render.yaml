@@ -14,6 +14,10 @@ services:
         value: "0"
       - key: RATE_LIMIT_TRUSTED_PROXIES
         value: "1"
+      # Facultatif : adresse d'une base PostgreSQL (ex. Neon, gratuite) pour conserver l'historique.
+      # Sans elle, SQLite est utilisé et l'historique est effacé à chaque redémarrage.
+      - key: DATABASE_URL
+        sync: false
       # Facultatif : renseignés dans le tableau de bord Render pour créer le compte /admin.
       - key: DJANGO_SUPERUSER_USERNAME
         sync: false

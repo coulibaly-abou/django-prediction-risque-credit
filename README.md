@@ -98,16 +98,19 @@ avec l'en-tête `Retry-After`) et `503` (modèle non entraîné).
 
 ## Mise en ligne (Render, gratuit)
 
-1. Cliquez sur le bouton **Deploy to Render** en haut de cette page, puis connectez-vous avec GitHub.
-2. Facultatif : renseignez `DJANGO_SUPERUSER_USERNAME` et `DJANGO_SUPERUSER_PASSWORD` pour créer le compte `/admin`.
-3. Cliquez sur **Apply**. Render construit l'image Docker, ce qui télécharge les données et entraîne le modèle (environ 5 minutes), puis
-   publie le site à une adresse du type `https://crediscore-xxxx.onrender.com`.
+1. **Base de données (recommandé) :** créez une base PostgreSQL gratuite sur [Neon](https://neon.tech) (connexion avec GitHub),
+   puis copiez sa *connection string* (`postgresql://…?sslmode=require`).
+2. Cliquez sur le bouton **Deploy to Render** en haut de cette page, puis connectez-vous avec GitHub.
+3. Renseignez `DATABASE_URL` avec l'adresse Neon. Facultatif : `DJANGO_SUPERUSER_USERNAME` et `DJANGO_SUPERUSER_PASSWORD`
+   pour créer le compte `/admin`.
+4. Cliquez sur **Apply**. Render construit l'image Docker, ce qui télécharge les données et entraîne le modèle (environ 5 minutes), puis
+   publie le site à une adresse du type `https://crediscore-xxxx.onrender.com`. Les tables sont créées automatiquement au démarrage.
 
 Ensuite, chaque `git push` sur `main` redéploie automatiquement le site.
 
-> Offre gratuite : le site se met en veille après 15 minutes sans visite (premier chargement d'environ 1 minute),
-> et l'historique SQLite est remis à zéro à chaque redéploiement ou redémarrage.
-> Pour un historique permanent, il faut brancher une base PostgreSQL.
+> Offre gratuite : le site se met en veille après 15 minutes sans visite (premier chargement d'environ 1 minute).
+> Avec `DATABASE_URL`, l'historique est **conservé** dans PostgreSQL. Sans cette variable, SQLite est utilisé
+> et l'historique est remis à zéro à chaque redémarrage.
 
 ### Avec Docker, sur n'importe quel hébergeur
 
@@ -155,6 +158,7 @@ render.yaml                    déploiement Render
 | `DJANGO_DEBUG` | `0` en production |
 | `DJANGO_SECRET_KEY` | obligatoire quand `DJANGO_DEBUG=0` |
 | `DJANGO_ALLOWED_HOSTS` | noms de domaine autorisés (le domaine Render est ajouté automatiquement) |
+| `DATABASE_URL` | base PostgreSQL (`postgresql://…`) ; SQLite si absente |
 | `RATE_LIMIT_WEB_PER_MINUTE` / `RATE_LIMIT_API_PER_MINUTE` | limites de requêtes |
 | `RATE_LIMIT_TRUSTED_PROXIES` | nombre de proxys devant l'application (`1` sur Render) |
 | `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_PASSWORD` | création automatique du compte admin |
