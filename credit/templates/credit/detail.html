@@ -1,0 +1,27 @@
+{% extends "credit/base.html" %}
+{% block title %}Prédiction n°{{ prediction.pk }}{% endblock %}
+{% block content %}
+<section class="card result result-{{ prediction.risk_level }}">
+  <p class="muted">Prédiction n°{{ prediction.pk }} · {{ prediction.created_at|date:"d/m/Y H:i" }} · {{ prediction.model_name }}</p>
+  <h1>{{ prediction.decision }}</h1>
+  <div class="gauge" role="img" aria-label="Probabilité de défaut : {{ prediction.probability_percent }} %">
+    <div class="gauge-fill" style="width: {{ prediction.probability_percent|floatformat:0 }}%"></div>
+  </div>
+  <p class="big">{{ prediction.probability_percent }} % <span>de probabilité de défaut</span></p>
+  <p>Niveau de risque : <strong>{{ prediction.get_risk_level_display }}</strong>
+     <span class="muted">(faible &lt; 30 %, modéré 30–50 %, élevé ≥ 50 %)</span></p>
+</section>
+
+<section class="card">
+  <h2>Profil du demandeur</h2>
+  <table class="table">
+    <tbody>
+      {% for label, value in inputs %}
+        <tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<p><a class="btn btn-secondary" href="{% url 'credit:home' %}">Nouvelle prédiction</a></p>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Risque de crédit{% endblock %} · CrédiScore</title>
+  <link rel="stylesheet" href="{% static 'credit/style.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'credit:home' %}">Crédi<span>Score</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="{% url 'credit:home' %}" {% if request.resolver_match.url_name == 'home' %}class="active" aria-current="page"{% endif %}>Prédire</a>
+      <a href="{% url 'credit:history' %}" {% if request.resolver_match.url_name == 'history' %}class="active" aria-current="page"{% endif %}>Historique</a>
+      <a href="{% url 'credit:dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}class="active" aria-current="page"{% endif %}>Tableau de bord</a>
+      <a href="{% url 'admin:index' %}">Admin</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    Projet pédagogique de data science · Django + scikit-learn · Données : German Credit (UCI).
+    Ce modèle n'est pas un véritable outil d'octroi de crédit.
+  </footer>
+</body>
+</html>

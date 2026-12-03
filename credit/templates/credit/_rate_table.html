@@ -1,0 +1,10 @@
+<div>
+  <h3>{{ title }}</h3>
+  {% for row in rows %}
+    <div class="bar-row compact">
+      <span class="bar-label">{{ row.label }} <small class="muted">({{ row.count }})</small></span>
+      <div class="bar"><div class="bar-fill fill-eleve" style="width: {{ row.default_rate }}%"></div></div>
+      <span class="bar-value">{{ row.default_rate }} %</span>
+    </div>
+  {% endfor %}
+</div>

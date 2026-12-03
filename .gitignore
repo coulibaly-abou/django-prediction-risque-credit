@@ -1,0 +1,20 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Base de données locale, données téléchargées et modèle entraîné (régénérés par les commandes)
+db.sqlite3
+data/
+artifacts/
+staticfiles/
+
+# Tests et éditeurs
+.coverage
+htmlcov/
+.pytest_cache/
+.vscode/
+.idea/
+
+# Secrets
+.env

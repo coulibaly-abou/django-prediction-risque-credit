@@ -1,0 +1,35 @@
+{% extends "credit/base.html" %}
+{% block title %}Historique{% endblock %}
+{% block content %}
+<h1>Historique des prédictions</h1>
+{% if page.object_list %}
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr><th>N°</th><th>Date</th><th>Probabilité de défaut</th><th>Risque</th><th>Décision</th><th>Source</th></tr>
+      </thead>
+      <tbody>
+        {% for prediction in page %}
+          <tr>
+            <td><a href="{% url 'credit:detail' prediction.pk %}">#{{ prediction.pk }}</a></td>
+            <td>{{ prediction.created_at|date:"d/m/Y H:i" }}</td>
+            <td>{{ prediction.probability_percent }} %</td>
+            <td><span class="pill pill-{{ prediction.risk_level }}">{{ prediction.get_risk_level_display }}</span></td>
+            <td>{{ prediction.decision }}</td>
+            <td>{{ prediction.get_source_display }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+    <nav class="pagination">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← Précédente</a>{% endif %}
+      <span>Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Suivante →</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <p class="card">Aucune prédiction pour l'instant. <a href="{% url 'credit:home' %}">Faire une première prédiction</a>.</p>
+{% endif %}
+{% endblock %}

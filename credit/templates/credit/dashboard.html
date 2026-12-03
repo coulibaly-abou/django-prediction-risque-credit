@@ -1,0 +1,76 @@
+{% extends "credit/base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<h1>Tableau de bord</h1>
+
+{% if not metrics %}
+  <div class="alert alert-warning">Aucun modèle entraîné. Lancez <code>python manage.py train_model</code>.</div>
+{% else %}
+  <section class="kpis">
+    <div class="kpi"><span>Modèle retenu</span><strong>{{ metrics.model_name }}</strong></div>
+    <div class="kpi"><span>ROC AUC (test)</span><strong>{{ metrics.test.roc_auc|floatformat:3 }}</strong></div>
+    <div class="kpi"><span>Rappel des défauts</span><strong>{% widthratio metrics.test.recall 1 100 %} %</strong></div>
+    <div class="kpi"><span>Précision</span><strong>{% widthratio metrics.test.precision 1 100 %} %</strong></div>
+    <div class="kpi"><span>Exactitude</span><strong>{% widthratio metrics.test.accuracy 1 100 %} %</strong></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>Comparaison des modèles</h2>
+      <p class="muted">ROC AUC moyenne en validation croisée (5 plis, {{ metrics.n_train }} dossiers d'entraînement).</p>
+      <table class="table">
+        {% for name, score in metrics.cv_roc_auc.items %}
+          <tr{% if name == metrics.model_name %} class="highlight"{% endif %}><th>{{ name }}</th><td>{{ score|floatformat:3 }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Matrice de confusion (test, {{ metrics.n_test }} dossiers)</h2>
+      {% with cm=metrics.test.confusion_matrix %}
+      <table class="table confusion">
+        <tr><th></th><th>Prédit : bon payeur</th><th>Prédit : défaut</th></tr>
+        <tr><th>Réel : bon payeur</th><td class="ok">{{ cm.0.0 }}</td><td class="ko">{{ cm.0.1 }}</td></tr>
+        <tr><th>Réel : défaut</th><td class="ko">{{ cm.1.0 }}</td><td class="ok">{{ cm.1.1 }}</td></tr>
+      </table>
+      {% endwith %}
+      <p class="muted">Seuil de décision : {{ metrics.decision_threshold }}. Entraîné le {{ metrics.trained_at }}.</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Variables les plus importantes</h2>
+    <p class="muted">Importance par permutation : perte de ROC AUC quand on mélange la variable.</p>
+    {% for item in importances %}
+      <div class="bar-row">
+        <span class="bar-label">{{ item.label }}</span>
+        <div class="bar"><div class="bar-fill" style="width: {{ item.width }}%"></div></div>
+        <span class="bar-value">{{ item.importance|floatformat:3 }}</span>
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% if dataset %}
+  <section class="card">
+    <h2>Le jeu de données</h2>
+    <p>{{ dataset.n_rows }} demandes de crédit · taux de défaut global : <strong>{{ dataset.default_rate }} %</strong></p>
+    <div class="grid-3">
+      {% include "credit/_rate_table.html" with title="Par objet du crédit" rows=dataset.by_purpose %}
+      {% include "credit/_rate_table.html" with title="Par compte courant" rows=dataset.by_status %}
+      {% include "credit/_rate_table.html" with title="Par historique de crédit" rows=dataset.by_credit_history %}
+    </div>
+  </section>
+{% endif %}
+
+<section class="card">
+  <h2>Prédictions réalisées : {{ predictions.total }}</h2>
+  {% for level in predictions.levels %}
+    <div class="bar-row">
+      <span class="bar-label"><span class="pill pill-{{ level.value }}">{{ level.label }}</span></span>
+      <div class="bar"><div class="bar-fill fill-{{ level.value }}" style="width: {{ level.percent }}%"></div></div>
+      <span class="bar-value">{{ level.count }}</span>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}
